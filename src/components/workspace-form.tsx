@@ -67,8 +67,7 @@ export function WorkspaceForm({ initial, mode }: { initial: Workspace; mode: "on
               name="websiteUrl"
               value={websiteUrl}
               onChange={(e) => setWebsiteUrl(e.target.value)}
-              placeholder="foretaget.se"
-              required
+              placeholder="foretaget.se (valfritt)"
               className={inputClass}
             />
             <Button type="button" onClick={onAnalyze} disabled={analyzing || !websiteUrl.trim()} className="shrink-0">
