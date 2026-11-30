@@ -119,6 +119,9 @@ export function pauseMessage(error: UnipileError): string {
 function sendErrorMessage(error: UnipileError): string {
   const type = error.type ?? "";
   if (type === "api/too_many_requests") return "Unipile tar emot för många anrop just nu. Försök igen om en stund.";
+  if (type === "api/inactive_subscription") {
+    return "Unipile-abonnemanget är inte aktivt. Aktivera ett abonnemang i Unipiles kontrollpanel.";
+  }
   if (type === "provider/resource_not_found" || error.status === 404) return "Hittade inte personen eller LinkedIn-kontot i Unipile.";
   if (type === "provider/conflict") return "LinkedIn tog inte emot utskicket, troligen finns redan en förfrågan eller konversation.";
   if (type === "api/invalid_parameters") return "Unipile godtog inte uppgifterna. Kontrollera texten och försök igen.";

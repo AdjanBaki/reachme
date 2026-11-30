@@ -72,6 +72,14 @@ describe("UnipileLinkedInProvider.searchSignals", () => {
     expect(JSON.parse(init.body)).toEqual({ keywords: "chattbot", sort_by: "DATE", date_posted: "PAST_WEEK" });
   });
 
+  it("explains an inactive Unipile subscription", async () => {
+    const http = vi.fn().mockResolvedValue(json({ object: "Error", type: "api/inactive_subscription", status: 403 }, 403));
+    const provider = new UnipileLinkedInProvider(config, http);
+    await expect(provider.searchSignals(sampleWorkspace)).rejects.toMatchObject({
+      userMessage: expect.stringContaining("abonnemanget är inte aktivt"),
+    });
+  });
+
   it("turns a checkpoint during search into a Swedish error", async () => {
     const http = vi.fn().mockResolvedValue(json({ object: "Error", type: "provider/unknown_authentication_context", status: 403 }, 403));
     const provider = new UnipileLinkedInProvider(config, http);
