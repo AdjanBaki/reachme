@@ -24,16 +24,31 @@ export function ScanPanel({ linkedinConnected, lastScan }: { linkedinConnected: 
     setWasScanning(scanning);
     setPhase(scanning ? "loading" : scanState.error ? null : "done");
   }
-  const close = useCallback(() => setPhase(null), []);
+  // Demo: plays the same animation with no search, so it costs nothing.
+  const [demo, setDemo] = useState(false);
+  const close = useCallback(() => {
+    setPhase(null);
+    setDemo(false);
+  }, []);
   useEffect(() => {
+    if (demo && phase === "loading") {
+      const timer = setTimeout(() => setPhase("done"), 9000);
+      return () => clearTimeout(timer);
+    }
     if (phase !== "done") return;
     const timer = setTimeout(close, 6000);
     return () => clearTimeout(timer);
-  }, [phase, close]);
+  }, [phase, demo, close]);
 
   return (
     <Card className="mb-6 space-y-4">
-      {phase && <CollectingLeads phase={phase} message={scanState.message} onClose={close} />}
+      {phase && (
+        <CollectingLeads
+          phase={phase}
+          message={demo ? "Det här var en demo. Ingen sökning gjordes och inga leads lades till." : scanState.message}
+          onClose={close}
+        />
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold">Hitta nya leads</h2>
@@ -44,11 +59,25 @@ export function ScanPanel({ linkedinConnected, lastScan }: { linkedinConnected: 
             {lastScan && ` Senast: ${lastScan}.`}
           </p>
         </div>
-        <form action={scanAction}>
-          <Button type="submit" variant="primary" disabled={scanning}>
-            {scanning ? "Söker…" : "Sök nu"}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={scanning || phase !== null}
+            onClick={() => {
+              setDemo(true);
+              setPhase("loading");
+            }}
+            title="Visar laddningen utan att söka, kostar inga krediter"
+          >
+            Testa animationen
           </Button>
-        </form>
+          <form action={scanAction}>
+            <Button type="submit" variant="primary" disabled={scanning || phase !== null}>
+              {scanning ? "Söker…" : "Sök nu"}
+            </Button>
+          </form>
+        </div>
       </div>
       <Result state={scanState} />
 
