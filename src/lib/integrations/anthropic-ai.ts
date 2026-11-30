@@ -142,6 +142,8 @@ export class AnthropicAiProvider implements AiProvider {
       [
         "Assess how likely this person is to buy from the company soon.",
         "fitScore: an integer 0-100. 80+ means a decision maker at a matching company who is actively looking for this kind of help.",
+        "Score 70 or higher only when the post shows a concrete, current need, event or change that fits the offer: for example an explicit request for help or tips, moving to or opening new premises, a renovation or new build, an incident, an inspection or new requirement, or a new role responsible for the area.",
+        "A keyword alone is not a signal. General advice, news, opinion pieces, job ads and posts by vendors or competitors in the same field score below 40.",
         "Low scores for students, job seekers, competitors, vendors selling the same thing, or posts that only mention the topic in passing.",
         "fitReason: one short Swedish sentence explaining the score.",
         "",

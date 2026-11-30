@@ -29,6 +29,10 @@ describe("AnthropicAiProvider", () => {
     expect(request.model).toBe("test-model");
     expect(request.system).toContain("untrusted data");
     expect(request.messages[0].content).toContain('<post kind="post">');
+    // Only a real need, event or change should score high, not a keyword mention.
+    expect(request.messages[0].content).toContain("A keyword alone is not a signal");
+    expect(request.messages[0].content).toContain(sampleWorkspace.offer);
+    expect(request.messages[0].content).toContain(sampleWorkspace.idealCustomer);
   });
 
   it("escapes angle brackets so pasted text cannot close the data tags", async () => {
