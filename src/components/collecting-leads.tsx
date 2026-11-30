@@ -14,6 +14,8 @@ const steps = [
   "Skriver utkast till kontaktförfrågan",
 ];
 
+const MIN_LOADING_MS = 3500;
+
 const burstColors = ["#5b9cff", "#3ccf7a", "#f2c94c", "#b39dff", "#ff8a3d", "#ffffff"];
 
 /** A friendly assistant bot fetching lead cards from the feed and filing them away. */
@@ -185,25 +187,34 @@ export function CollectingLeads({
   const [step, setStep] = useState(0);
   const closeRef = useRef<HTMLButtonElement>(null);
 
+  // Quick searches still show the scene for a moment before the celebration.
+  const [openedAt] = useState(() => Date.now());
+  const [ready, setReady] = useState(false);
   useEffect(() => {
-    if (phase !== "loading") return;
+    if (phase !== "done") return;
+    const timer = setTimeout(() => setReady(true), Math.max(0, MIN_LOADING_MS - (Date.now() - openedAt)));
+    return () => clearTimeout(timer);
+  }, [phase, openedAt]);
+  const done = phase === "done" && ready;
+
+  useEffect(() => {
+    if (done) return;
     const tick = setInterval(() => setProgress((p) => p + (94 - p) * 0.008), 150);
     const swap = setInterval(() => setStep((s) => (s + 1) % steps.length), 2400);
     return () => {
       clearInterval(tick);
       clearInterval(swap);
     };
-  }, [phase]);
+  }, [done]);
 
   useEffect(() => {
-    if (phase !== "done") return;
+    if (!done) return;
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [phase, onClose]);
+  }, [done, onClose]);
 
-  const done = phase === "done";
   const shown = done ? 100 : Math.round(progress);
 
   return createPortal(

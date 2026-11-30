@@ -5,6 +5,13 @@ import { ScanPanel } from "@/components/scan-panel";
 import { Badge, Card, Empty, Loading, Notice, PageHeader, ScoreBadge, buttonClass, inputClass } from "@/components/ui";
 import { isBlocked, isSuppressed, meetsMinScore, visibleLeads } from "@/lib/domain/filters";
 import { integrationStatus } from "@/lib/config";
+import {
+  APIFY_PRICE_PER_POST,
+  APIFY_PRICE_PER_SEARCH,
+  MAX_KEYWORDS_PER_SCAN,
+  MAX_RESULTS_LIMIT,
+  searchSettings,
+} from "@/lib/integrations/apify";
 import { formatDate, formatDateTime, outcomeLabel, outcomeOrder, signalLabel } from "@/lib/labels";
 import { getStore } from "@/lib/store";
 import type { LeadOutcome, SignalKind } from "@/lib/types";
@@ -60,6 +67,20 @@ async function LeadsList({ searchParams }: { searchParams: PageProps<"/leads">["
       <ScanPanel
         linkedinConnected={integrationStatus().search !== "standin"}
         lastScan={workspace.lastScanAt ? formatDateTime(workspace.lastScanAt) : undefined}
+        profile={{
+          offer: workspace.offer,
+          idealCustomer: workspace.idealCustomer,
+          keywords: workspace.keywords,
+          minFitScore: workspace.minFitScore,
+          maxResultsPerKeyword: searchSettings(workspace.search).maxResultsPerKeyword,
+        }}
+        limits={{
+          maxKeywords: MAX_KEYWORDS_PER_SCAN,
+          maxResults: MAX_RESULTS_LIMIT,
+          pricePerSearch: APIFY_PRICE_PER_SEARCH,
+          pricePerPost: APIFY_PRICE_PER_POST,
+          usesApify: integrationStatus().search === "apify",
+        }}
       />
 
       <form method="get" className="mb-4 flex flex-wrap items-end gap-3">
