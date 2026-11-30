@@ -21,6 +21,7 @@ async function LeadsList({ searchParams }: { searchParams: PageProps<"/leads">["
   const params = await searchParams;
   const outcome = pick<LeadOutcome>(params.utfall, outcomeOrder);
   const signalKind = pick<SignalKind>(params.signal, signalKinds);
+  const query = typeof params.q === "string" ? params.q.trim().slice(0, 100) : "";
 
   const store = await getStore();
   const [workspace, leads, blockList, removals] = await Promise.all([
@@ -30,11 +31,18 @@ async function LeadsList({ searchParams }: { searchParams: PageProps<"/leads">["
     store.listRemovalRequests(),
   ]);
 
-  const leadsToShow = visibleLeads(leads, { minFitScore: workspace.minFitScore, outcome, signalKind }, blockList, removals);
+  const needle = query.toLocaleLowerCase("sv-SE");
+  const leadsToShow = visibleLeads(leads, { minFitScore: workspace.minFitScore, outcome, signalKind }, blockList, removals).filter(
+    (l) =>
+      !needle ||
+      [l.fullName, l.company, l.headline, l.location, l.signal?.text ?? ""].some((field) =>
+        field.toLocaleLowerCase("sv-SE").includes(needle),
+      ),
+  );
   const belowScore = leads.filter(
     (l) => !isBlocked(l, blockList) && !isSuppressed(l.profileUrl, removals) && !meetsMinScore(l, workspace.minFitScore),
   ).length;
-  const filtered = Boolean(outcome || signalKind);
+  const filtered = Boolean(outcome || signalKind || query);
 
   return (
     <>
@@ -53,6 +61,12 @@ async function LeadsList({ searchParams }: { searchParams: PageProps<"/leads">["
       />
 
       <form method="get" className="mb-4 flex flex-wrap items-end gap-3">
+        <div className="min-w-48 flex-1">
+          <label htmlFor="q" className="mb-1 block text-xs font-medium text-muted">
+            Sök
+          </label>
+          <input id="q" name="q" type="search" defaultValue={query} placeholder="Namn, företag eller ord" className={inputClass} />
+        </div>
         <div className="min-w-40">
           <label htmlFor="utfall" className="mb-1 block text-xs font-medium text-muted">
             Utfall
