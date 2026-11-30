@@ -52,12 +52,21 @@ describe("runScan", () => {
     });
 
     expect(result).toMatchObject({ postsRead: 3, newLeads: 2, belowThreshold: 1 });
-    expect((await store.listLeads()).length).toBe(before + 2);
+    // All three are stored; the low one is hidden by the score filter and gets no draft.
+    expect((await store.listLeads()).length).toBe(before + 3);
     const outreach = await store.listOutreach();
     const drafts = outreach.filter((o) => o.body === "Hej! Såg ditt inlägg.");
     expect(drafts).toHaveLength(2);
     expect(drafts.every((d) => d.status === "ready" && d.kind === "invite")).toBe(true);
     expect((await store.getWorkspace()).lastScanAt).toBe("2026-11-15T07:00:00.000Z");
+  });
+
+  it("never scores a person under the threshold twice", async () => {
+    const provider = ai({ "Person low": 40 });
+    await runScan({ store, ai: provider, linkedin: linkedin([signal("low")]) });
+    const again = await runScan({ store, ai: provider, linkedin: linkedin([signal("low")]) });
+    expect(again).toMatchObject({ alreadyKnown: 1, belowThreshold: 0 });
+    expect(provider.scoreSignal).toHaveBeenCalledTimes(1);
   });
 
   it("skips people who are already leads, including duplicates in the same scan", async () => {

@@ -1,11 +1,13 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Geist_Mono, Manrope } from "next/font/google";
 import Link from "next/link";
 import { AppNav } from "@/components/app-nav";
+import { LogoMark } from "@/components/icons";
+import { TopBar } from "@/components/top-bar";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const manrope = Manrope({
+  variable: "--font-manrope",
   subsets: ["latin"],
 });
 
@@ -19,46 +21,38 @@ export const metadata: Metadata = {
   description: "Hitta kunder som redan letar efter dig",
 };
 
-function Logo() {
-  return (
-    <Link href="/leads" className="flex items-center gap-2 font-semibold tracking-tight">
-      <span aria-hidden className="grid size-7 place-items-center rounded-md bg-accent text-sm text-accent-foreground">
-        R
-      </span>
-      ReachMe
-    </Link>
-  );
-}
+export const viewport: Viewport = {
+  themeColor: "#070708",
+  colorScheme: "dark",
+};
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="sv" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="min-h-full">
-        <div className="md:flex md:min-h-screen">
-          {/* Sidebar on tablets and up */}
-          <aside className="hidden w-56 shrink-0 flex-col gap-6 border-r border-border bg-surface px-3 py-5 md:flex">
-            <div className="px-3">
-              <Logo />
-            </div>
+    <html lang="sv" className={`${manrope.variable} ${geistMono.variable} h-full antialiased`}>
+      <body className="app-ambient min-h-full">
+        <div className="md:flex md:min-h-screen md:gap-5 md:p-5">
+          {/* Icon rail on tablets and up */}
+          <aside className="panel sticky top-5 hidden h-[calc(100vh-2.5rem)] w-[84px] shrink-0 flex-col items-center rounded-[2rem] py-6 md:flex">
+            <Link href="/oversikt" aria-label="ReachMe, till översikten" className="transition-transform hover:scale-105">
+              <LogoMark width={36} height={36} />
+            </Link>
             <AppNav orientation="vertical" />
-            <div className="mt-auto px-3 text-xs text-muted">
-              <Link href="/kom-igang" className="hover:text-foreground hover:underline">
-                Kom igång
-              </Link>
-              <p className="mt-2">Exempeldata, inga tjänster är inkopplade än.</p>
-            </div>
           </aside>
 
-          {/* Top bar on phones */}
-          <header className="sticky top-0 z-10 border-b border-border bg-surface/95 px-4 pt-3 pb-2 backdrop-blur md:hidden">
-            <div className="mb-2">
-              <Logo />
-            </div>
+          {/* Logo and menu row on phones */}
+          <div className="sticky top-0 z-20 border-b border-border bg-background/85 px-4 pt-3 pb-2 backdrop-blur-xl md:hidden">
+            <Link href="/oversikt" className="mb-3 flex items-center gap-2 font-semibold tracking-tight">
+              <LogoMark width={26} height={26} gradientId="rm-mobile" />
+              ReachMe
+            </Link>
             <AppNav orientation="horizontal" />
-          </header>
+          </div>
 
-          <main className="min-w-0 flex-1 px-4 py-6 md:px-8 md:py-8">
-            <div className="mx-auto max-w-4xl">{children}</div>
+          <main className="min-w-0 flex-1 px-4 py-5 md:px-2 md:py-3">
+            <div className="mx-auto max-w-[1400px]">
+              <TopBar />
+              <div className="page-body">{children}</div>
+            </div>
           </main>
         </div>
       </body>

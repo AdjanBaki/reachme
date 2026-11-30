@@ -5,6 +5,13 @@ import { ScanPanel } from "@/components/scan-panel";
 import { Badge, Card, Empty, Loading, Notice, PageHeader, ScoreBadge, buttonClass, inputClass } from "@/components/ui";
 import { isBlocked, isSuppressed, meetsMinScore, visibleLeads } from "@/lib/domain/filters";
 import { integrationStatus } from "@/lib/config";
+import {
+  APIFY_PRICE_PER_POST,
+  APIFY_PRICE_PER_SEARCH,
+  MAX_KEYWORDS_PER_SCAN,
+  MAX_RESULTS_LIMIT,
+  searchSettings,
+} from "@/lib/integrations/apify";
 import { formatDate, formatDateTime, outcomeLabel, outcomeOrder, signalLabel } from "@/lib/labels";
 import { getStore } from "@/lib/store";
 import type { LeadOutcome, SignalKind } from "@/lib/types";
@@ -21,6 +28,7 @@ async function LeadsList({ searchParams }: { searchParams: PageProps<"/leads">["
   const params = await searchParams;
   const outcome = pick<LeadOutcome>(params.utfall, outcomeOrder);
   const signalKind = pick<SignalKind>(params.signal, signalKinds);
+  const query = typeof params.q === "string" ? params.q.trim().slice(0, 100) : "";
 
   const store = await getStore();
   const [workspace, leads, blockList, removals] = await Promise.all([
@@ -30,11 +38,20 @@ async function LeadsList({ searchParams }: { searchParams: PageProps<"/leads">["
     store.listRemovalRequests(),
   ]);
 
-  const leadsToShow = visibleLeads(leads, { minFitScore: workspace.minFitScore, outcome, signalKind }, blockList, removals);
+  const showAll = params.visa === "alla";
+  const minFitScore = showAll ? 0 : workspace.minFitScore;
+  const needle = query.toLocaleLowerCase("sv-SE");
+  const leadsToShow = visibleLeads(leads, { minFitScore, outcome, signalKind }, blockList, removals).filter(
+    (l) =>
+      !needle ||
+      [l.fullName, l.company, l.headline, l.location, l.signal?.text ?? ""].some((field) =>
+        field.toLocaleLowerCase("sv-SE").includes(needle),
+      ),
+  );
   const belowScore = leads.filter(
     (l) => !isBlocked(l, blockList) && !isSuppressed(l.profileUrl, removals) && !meetsMinScore(l, workspace.minFitScore),
   ).length;
-  const filtered = Boolean(outcome || signalKind);
+  const filtered = Boolean(outcome || signalKind || query);
 
   return (
     <>
@@ -50,9 +67,29 @@ async function LeadsList({ searchParams }: { searchParams: PageProps<"/leads">["
       <ScanPanel
         linkedinConnected={integrationStatus().search !== "standin"}
         lastScan={workspace.lastScanAt ? formatDateTime(workspace.lastScanAt) : undefined}
+        profile={{
+          offer: workspace.offer,
+          idealCustomer: workspace.idealCustomer,
+          keywords: workspace.keywords,
+          minFitScore: workspace.minFitScore,
+          maxResultsPerKeyword: searchSettings(workspace.search).maxResultsPerKeyword,
+        }}
+        limits={{
+          maxKeywords: MAX_KEYWORDS_PER_SCAN,
+          maxResults: MAX_RESULTS_LIMIT,
+          pricePerSearch: APIFY_PRICE_PER_SEARCH,
+          pricePerPost: APIFY_PRICE_PER_POST,
+          usesApify: integrationStatus().search === "apify",
+        }}
       />
 
       <form method="get" className="mb-4 flex flex-wrap items-end gap-3">
+        <div className="min-w-48 flex-1">
+          <label htmlFor="q" className="mb-1 block text-xs font-medium text-muted">
+            Sök
+          </label>
+          <input id="q" name="q" type="search" defaultValue={query} placeholder="Namn, företag eller ord" className={inputClass} />
+        </div>
         <div className="min-w-40">
           <label htmlFor="utfall" className="mb-1 block text-xs font-medium text-muted">
             Utfall
@@ -90,8 +127,26 @@ async function LeadsList({ searchParams }: { searchParams: PageProps<"/leads">["
       </form>
 
       <p className="mb-3 text-sm text-muted">
-        {leadsToShow.length} {leadsToShow.length === 1 ? "lead" : "leads"} med minst {workspace.minFitScore} % matchning
-        {belowScore > 0 && ` · ${belowScore} under gränsen döljs`}
+        {showAll ? (
+          <>
+            Visar alla {leadsToShow.length}, även under gränsen ·{" "}
+            <Link href="/leads" className="underline hover:text-foreground">
+              Dölj de under {workspace.minFitScore} %
+            </Link>
+          </>
+        ) : (
+          <>
+            {leadsToShow.length} {leadsToShow.length === 1 ? "lead" : "leads"} med minst {workspace.minFitScore} % matchning
+            {belowScore > 0 && (
+              <>
+                {" · "}
+                <Link href="/leads?visa=alla" className="underline hover:text-foreground">
+                  Visa {belowScore} under gränsen
+                </Link>
+              </>
+            )}
+          </>
+        )}
       </p>
 
       {leadsToShow.length === 0 ? (

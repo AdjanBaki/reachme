@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { parseKeywords } from "../domain/normalize";
 import { integrations } from "../integrations";
+import { searchSettings } from "../integrations/apify";
 import { processSignals, runScan, summarizeScan } from "../scan";
 import { getStore } from "../store";
 
@@ -14,6 +16,46 @@ export async function scanNow(): Promise<ScanState> {
   revalidatePath("/", "layout");
   const summary = summarizeScan(result);
   return result.error ? { error: `${summary}. ${result.error}` } : { message: `${summary}.` };
+}
+
+export type TargetingState = ScanState & { scanned?: boolean };
+
+/**
+ * The search profile on the Leads page: what you sell, who buys it, keywords,
+ * the match threshold and posts per keyword. `intent=scan` saves and then
+ * searches right away ("Sök nu"); anything else only saves.
+ */
+export async function saveTargeting(_prev: TargetingState, formData: FormData): Promise<TargetingState> {
+  const offer = String(formData.get("offer") ?? "").trim();
+  const idealCustomer = String(formData.get("idealCustomer") ?? "").trim();
+  const keywords = parseKeywords(String(formData.get("keywords") ?? ""));
+  const minFitScore = Number(formData.get("minFitScore"));
+  const perKeyword = Number(formData.get("maxResultsPerKeyword"));
+
+  if (!offer) return { error: "Beskriv vad ni säljer." };
+  if (!idealCustomer) return { error: "Beskriv er idealkund." };
+  if (keywords.length === 0) return { error: "Lägg till minst ett sökord." };
+  if (!Number.isInteger(minFitScore) || minFitScore < 0 || minFitScore > 100) {
+    return { error: "Lägsta matchning ska vara ett heltal mellan 0 och 100." };
+  }
+  if (!Number.isInteger(perKeyword) || perKeyword < 1) return { error: "Inlägg per sökord ska vara ett heltal större än 0." };
+
+  const store = await getStore();
+  const current = await store.getWorkspace();
+  await store.saveWorkspace({
+    ...current,
+    offer,
+    idealCustomer,
+    keywords,
+    minFitScore,
+    search: searchSettings({ ...current.search, maxResultsPerKeyword: perKeyword }),
+  });
+
+  if (formData.get("intent") !== "scan") {
+    revalidatePath("/", "layout");
+    return { message: "Sökprofilen är sparad." };
+  }
+  return { ...(await scanNow()), scanned: true };
 }
 
 const PROFILE_PATTERN = /linkedin\.com\/in\/[^/\s]+/i;
