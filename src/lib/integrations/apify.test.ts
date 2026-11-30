@@ -46,13 +46,17 @@ describe("toRawSignal", () => {
 
   it("skips authors in another country but keeps unknown locations", () => {
     expect(toRawSignal(post({}, { location: { country: "Norway" } }), now)).toBeNull();
+    // The actor returns ISO country codes.
+    expect(toRawSignal(post({}, { location: { country: "DK" } }), now)).toBeNull();
+    expect(toRawSignal(post({}, { location: { country: "SE" } }), now)).not.toBeNull();
     expect(toRawSignal(post({}, { location: undefined }), now)?.location).toBe("");
   });
 
-  it("skips companies, empty posts and posts older than a week", () => {
+  it("skips companies, empty posts and posts older than 30 days", () => {
     expect(toRawSignal(post({}, { type: "Company" }), now)).toBeNull();
     expect(toRawSignal(post({ content: { text: " " } }), now)).toBeNull();
-    expect(toRawSignal(post({ timestamp: now.getTime() - 10 * 24 * 60 * 60 * 1000 }), now)).toBeNull();
+    expect(toRawSignal(post({ timestamp: now.getTime() - 20 * 24 * 60 * 60 * 1000 }), now)).not.toBeNull();
+    expect(toRawSignal(post({ timestamp: now.getTime() - 31 * 24 * 60 * 60 * 1000 }), now)).toBeNull();
   });
 });
 

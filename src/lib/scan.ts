@@ -72,11 +72,7 @@ export async function processSignals(signals: RawSignal[], deps: ScanDeps): Prom
       known.delete(key);
       continue;
     }
-    if (score.fitScore < workspace.minFitScore) {
-      result.belowThreshold++;
-      continue;
-    }
-
+    const below = score.fitScore < workspace.minFitScore;
     const lead: Lead = {
       id: makeId("lead"),
       workspaceId: workspace.id,
@@ -93,6 +89,12 @@ export async function processSignals(signals: RawSignal[], deps: ScanDeps): Prom
       source: "scan",
     };
     await store.addLeads([lead]);
+    // Leads under the threshold are kept (hidden in the list) so they can be
+    // reviewed and are never scored, or paid for, again. They get no draft.
+    if (below) {
+      result.belowThreshold++;
+      continue;
+    }
     result.newLeads++;
 
     try {

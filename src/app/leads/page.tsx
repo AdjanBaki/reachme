@@ -31,8 +31,10 @@ async function LeadsList({ searchParams }: { searchParams: PageProps<"/leads">["
     store.listRemovalRequests(),
   ]);
 
+  const showAll = params.visa === "alla";
+  const minFitScore = showAll ? 0 : workspace.minFitScore;
   const needle = query.toLocaleLowerCase("sv-SE");
-  const leadsToShow = visibleLeads(leads, { minFitScore: workspace.minFitScore, outcome, signalKind }, blockList, removals).filter(
+  const leadsToShow = visibleLeads(leads, { minFitScore, outcome, signalKind }, blockList, removals).filter(
     (l) =>
       !needle ||
       [l.fullName, l.company, l.headline, l.location, l.signal?.text ?? ""].some((field) =>
@@ -104,8 +106,26 @@ async function LeadsList({ searchParams }: { searchParams: PageProps<"/leads">["
       </form>
 
       <p className="mb-3 text-sm text-muted">
-        {leadsToShow.length} {leadsToShow.length === 1 ? "lead" : "leads"} med minst {workspace.minFitScore} % matchning
-        {belowScore > 0 && ` · ${belowScore} under gränsen döljs`}
+        {showAll ? (
+          <>
+            Visar alla {leadsToShow.length}, även under gränsen ·{" "}
+            <Link href="/leads" className="underline hover:text-foreground">
+              Dölj de under {workspace.minFitScore} %
+            </Link>
+          </>
+        ) : (
+          <>
+            {leadsToShow.length} {leadsToShow.length === 1 ? "lead" : "leads"} med minst {workspace.minFitScore} % matchning
+            {belowScore > 0 && (
+              <>
+                {" · "}
+                <Link href="/leads?visa=alla" className="underline hover:text-foreground">
+                  Visa {belowScore} under gränsen
+                </Link>
+              </>
+            )}
+          </>
+        )}
       </p>
 
       {leadsToShow.length === 0 ? (

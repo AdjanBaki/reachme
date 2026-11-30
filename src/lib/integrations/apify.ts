@@ -10,7 +10,7 @@ import type { RawSignal } from "./types";
  * output `content.text`, `timestamp` (epoch ms), `urn`, `poster.{type,name,title,
  * profileUrl,location{country,state,city}}`.
  * Not documented there: a date filter, a post URL field and language filters.
- * We therefore drop posts older than a week ourselves, build the post URL from
+ * We therefore drop posts older than 30 days ourselves (Swedish volume is low), build the post URL from
  * the activity urn, and skip authors whose country is known and not Sweden.
  *
  * The suggested fallback actor (apimaestro) does not document its output, so
@@ -27,7 +27,8 @@ export const APIFY_PRICE_PER_POST = 0.0035;
 export const DEFAULT_SEARCH: SearchSettings = { maxResultsPerKeyword: 25 };
 export const MAX_RESULTS_LIMIT = 100;
 export const MAX_KEYWORDS_PER_SCAN = 8;
-const MAX_POST_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+export const MAX_POST_AGE_DAYS = 30;
+const MAX_POST_AGE_MS = MAX_POST_AGE_DAYS * 24 * 60 * 60 * 1000;
 
 export function searchSettings(settings?: Partial<SearchSettings>): SearchSettings {
   const value = Math.round(Number(settings?.maxResultsPerKeyword ?? DEFAULT_SEARCH.maxResultsPerKeyword));
