@@ -31,6 +31,9 @@ describe("AnthropicAiProvider", () => {
     expect(request.messages[0].content).toContain('<post kind="post">');
     // Only a real need, event or change should score high, not a keyword mention.
     expect(request.messages[0].content).toContain("A keyword alone is not a signal");
+    // Competitors and job seekers score low; exclusions in the ideal customer are respected.
+    expect(request.messages[0].content).toContain("a private person looking for a job, score below 20");
+    expect(request.messages[0].content).toContain("Respect any exclusions");
     expect(request.messages[0].content).toContain(sampleWorkspace.offer);
     expect(request.messages[0].content).toContain(sampleWorkspace.idealCustomer);
   });
