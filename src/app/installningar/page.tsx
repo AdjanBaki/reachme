@@ -1,10 +1,18 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { SearchForm } from "@/components/search-form";
 import { SendingForm } from "@/components/sending-form";
 import { Badge, Button, Card, Loading, Notice, PageHeader } from "@/components/ui";
 import { WorkspaceForm } from "@/components/workspace-form";
 import { resumeSending } from "@/lib/actions/sending";
 import { integrationStatus } from "@/lib/config";
+import {
+  APIFY_PRICE_PER_POST,
+  APIFY_PRICE_PER_SEARCH,
+  MAX_KEYWORDS_PER_SCAN,
+  MAX_RESULTS_LIMIT,
+  searchSettings,
+} from "@/lib/integrations/apify";
 import { sendingSettings } from "@/lib/domain/pacing";
 import { formatDateTime } from "@/lib/labels";
 import { getStore } from "@/lib/store";
@@ -18,13 +26,13 @@ async function SettingsForm() {
   return <WorkspaceForm initial={workspace} mode="settings" />;
 }
 
-function StatusRow({ label, connected, hint }: { label: string; connected: boolean; hint: string }) {
+function StatusRow({ label, connected, value, hint }: { label: string; connected: boolean; value: string; hint: string }) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 py-2">
       <span className="text-sm font-medium">{label}</span>
       <span className="flex items-center gap-2 text-xs text-muted">
         {!connected && <span>{hint}</span>}
-        {connected ? <Badge tone="success">Inkopplad</Badge> : <Badge tone="warning">Exempelläge</Badge>}
+        <Badge tone={connected ? "success" : "warning"}>{value}</Badge>
       </span>
     </li>
   );
@@ -38,10 +46,26 @@ async function Connections() {
   return (
     <div className="space-y-3">
       <ul className="divide-y divide-border">
-        <StatusRow label="AI" connected={status.ai} hint="Lägg in ANTHROPIC_API_KEY i .env.local" />
-        <StatusRow label="LinkedIn" connected={status.linkedin} hint="Lägg in UNIPILE-nycklarna i .env.local" />
+        <StatusRow label="AI" connected={status.ai} value={status.ai ? "Inkopplad" : "Exempelläge"} hint="Lägg in ANTHROPIC_API_KEY i .env.local" />
+        <StatusRow
+          label="Sökning på LinkedIn"
+          connected={status.search !== "standin"}
+          value={status.search === "apify" ? "Apify" : status.search === "unipile" ? "Unipile" : "Exempelläge"}
+          hint="Lägg in APIFY_TOKEN eller Unipile-nycklarna i .env.local"
+        />
+        <StatusRow
+          label="Utskick på LinkedIn"
+          connected={status.sending === "unipile"}
+          value={status.sending === "unipile" ? "Automatiskt via Unipile" : "Manuellt"}
+          hint={
+            status.linkedin
+              ? "Sätt UNIPILE_SEND_ENABLED=true när Unipile-abonnemanget är aktivt"
+              : "Kopiera och öppna profil, skicka själv"
+          }
+        />
       </ul>
-      {!status.linkedin && (
+      <p className="text-xs text-muted">Status visar vilka nycklar som finns, inte om abonnemangen hos tjänsterna är aktiva.</p>
+      {status.sending === "manual" && (
         <p className="text-xs text-muted">
           Utan LinkedIn-koppling fungerar appen manuellt: klistra in inlägg på Leads och skicka själv via knappen
           Kopiera och öppna profil.
@@ -59,6 +83,22 @@ async function Connections() {
         </Notice>
       )}
     </div>
+  );
+}
+
+async function Search() {
+  const store = await getStore();
+  const workspace = await store.getWorkspace();
+  const status = integrationStatus();
+  return (
+    <SearchForm
+      initial={searchSettings(workspace.search).maxResultsPerKeyword}
+      max={MAX_RESULTS_LIMIT}
+      keywordCount={Math.min(workspace.keywords.length, MAX_KEYWORDS_PER_SCAN)}
+      pricePerSearch={APIFY_PRICE_PER_SEARCH}
+      pricePerPost={APIFY_PRICE_PER_POST}
+      usesApify={status.search === "apify"}
+    />
   );
 }
 
@@ -84,6 +124,13 @@ export default function SettingsPage() {
         <Card className="p-5 sm:p-6">
           <Suspense fallback={<Loading />}>
             <SettingsForm />
+          </Suspense>
+        </Card>
+        <Card className="p-5 sm:p-6">
+          <h2 className="mb-1 text-base font-semibold">Sökning</h2>
+          <p className="mb-4 text-sm text-muted">Hur många inlägg som hämtas per sökord när du klickar Sök nu.</p>
+          <Suspense fallback={<Loading />}>
+            <Search />
           </Suspense>
         </Card>
         <Card className="p-5 sm:p-6">

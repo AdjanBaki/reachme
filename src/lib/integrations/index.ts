@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { readIntegrationConfig, type IntegrationConfig } from "../config";
 import { AnthropicAiProvider } from "./anthropic-ai";
+import { ApifySearch } from "./apify";
 import { UnipileLinkedInProvider } from "./unipile";
 import {
   standInAi,
@@ -31,8 +32,19 @@ export function createIntegrations(config: IntegrationConfig): Integrations {
       })
     : standInAi;
 
+  // Search: Apify if configured, else Unipile, else stand-in.
+  // Sending: Unipile only when configured and explicitly enabled, else manual.
+  const unipile = config.unipile ? new UnipileLinkedInProvider(config.unipile) : null;
+  const apify = config.apify ? new ApifySearch(config.apify.token) : null;
+  const sender = unipile && config.unipileSendEnabled ? unipile : standInLinkedIn;
+  const linkedin: LinkedInProvider = {
+    automated: sender.automated,
+    searchSignals: (workspace) => (apify ?? unipile ?? standInLinkedIn).searchSignals(workspace),
+    send: (item, lead) => sender.send(item, lead),
+  };
+
   return {
-    linkedin: config.unipile ? new UnipileLinkedInProvider(config.unipile) : standInLinkedIn,
+    linkedin,
     ai,
     contacts: standInContacts,
     email: standInEmail,

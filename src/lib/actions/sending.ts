@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { sendingSettings } from "../domain/pacing";
+import { searchSettings } from "../integrations/apify";
 import { getStore } from "../store";
 
 export type SendingFormState = { error?: string; message?: string };
@@ -41,4 +42,19 @@ export async function resumeSending() {
   delete state.pauseReason;
   await store.saveWorkspace({ ...workspace, sendingState: state });
   revalidatePath("/", "layout");
+}
+
+/** Save how many posts are fetched per keyword in one scan. */
+export async function saveSearchSettings(_prev: SendingFormState, formData: FormData): Promise<SendingFormState> {
+  const requested = Number(formData.get("maxResultsPerKeyword"));
+  if (!Number.isInteger(requested) || requested < 1) return { error: "Ange ett heltal större än 0." };
+  const settings = searchSettings({ maxResultsPerKeyword: requested });
+  const store = await getStore();
+  const workspace = await store.getWorkspace();
+  await store.saveWorkspace({ ...workspace, search: settings });
+  revalidatePath("/", "layout");
+  return {
+    message:
+      settings.maxResultsPerKeyword !== requested ? `Sparat. Max är ${settings.maxResultsPerKeyword} per sökord.` : "Sparat.",
+  };
 }

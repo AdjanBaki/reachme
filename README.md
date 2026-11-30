@@ -52,6 +52,15 @@ Appen fungerar utan nycklar, i exempelläge. Lägg till nycklar för det du vill
 - `UNIPILE_DSN`: lämna tomt. Appen använder Unipiles v2-adress `https://api.unipile.com/v2`.
 - `UNIPILE_ACCOUNT_ID`: id:t för det kopplade LinkedIn-kontot, börjar med `acc_` (under *Accounts*).
 
+**Sökning via Apify** – rekommenderat sätt att söka bland LinkedIn-inlägg, utan att använda ditt eget konto.
+- Skapa ett konto på https://apify.com och en token under *Settings → API & Integrations*.
+- Lägg den i `APIFY_TOKEN`. Då används Apify för "Sök nu". Kostnad cirka 0,05 USD per sökord plus 0,0035 USD per
+  inlägg. Antal inlägg per sökord ställer du in under **Inställningar → Sökning**, där ser du också en uppskattad kostnad.
+- Inlägg från personer som anger ett land utanför Sverige hoppas över.
+
+**Utskick** sker manuellt som standard. Vill du skicka automatiskt via Unipile, sätt `UNIPILE_SEND_ENABLED=true`
+(kräver ett aktivt Unipile-abonnemang).
+
 Utan Unipile fungerar LinkedIn-delen manuellt: klistra in inlägg på **Leads**, godkänn utkasten i
 **Redo att skicka**, klicka **Kopiera och öppna profil**, skicka själv och markera som skickat.
 

@@ -32,6 +32,13 @@ export interface Workspace {
   sending?: SendingSettings;
   /** Sending state used for pacing; written by the app. */
   sendingState?: SendingState;
+  /** Search settings. Missing means defaults. */
+  search?: SearchSettings;
+}
+
+export interface SearchSettings {
+  /** Posts fetched per keyword in one scan; caps the search cost. */
+  maxResultsPerKeyword: number;
 }
 
 export interface SendingSettings {

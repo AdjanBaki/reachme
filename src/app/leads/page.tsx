@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { ScanPanel } from "@/components/scan-panel";
 import { Badge, Card, Empty, Loading, Notice, PageHeader, ScoreBadge, buttonClass, inputClass } from "@/components/ui";
 import { isBlocked, isSuppressed, meetsMinScore, visibleLeads } from "@/lib/domain/filters";
-import { integrations } from "@/lib/integrations";
+import { integrationStatus } from "@/lib/config";
 import { formatDate, formatDateTime, outcomeLabel, outcomeOrder, signalLabel } from "@/lib/labels";
 import { getStore } from "@/lib/store";
 import type { LeadOutcome, SignalKind } from "@/lib/types";
@@ -48,7 +48,7 @@ async function LeadsList({ searchParams }: { searchParams: PageProps<"/leads">["
       )}
 
       <ScanPanel
-        linkedinConnected={integrations.linkedin.automated}
+        linkedinConnected={integrationStatus().search !== "standin"}
         lastScan={workspace.lastScanAt ? formatDateTime(workspace.lastScanAt) : undefined}
       />
 
