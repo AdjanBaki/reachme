@@ -1,6 +1,7 @@
 import { normalizeProfileUrl } from "../domain/normalize";
 import type { Lead, OutreachItem, Workspace } from "../types";
 import { INVITE_NOTE_MAX } from "./anthropic-ai";
+import { searchSettings } from "./apify";
 import { IntegrationError } from "./errors";
 import type { LinkedInProvider, RawSignal, SendResult } from "./types";
 
@@ -26,8 +27,8 @@ export interface UnipileConfig {
   accountId: string;
 }
 
-/** Posts requested per keyword (documented range 1–49). */
-export const MAX_POSTS_PER_KEYWORD = 25;
+/** Upper bound for posts per keyword (documented range 1–49). */
+export const MAX_POSTS_PER_KEYWORD = 49;
 export const MAX_KEYWORDS_PER_SCAN = 8;
 
 /** Error types that mean LinkedIn or the account connection needs attention. */
@@ -181,7 +182,7 @@ export class UnipileLinkedInProvider implements LinkedInProvider {
       // One page per keyword is enough for a daily scan and keeps volume low.
       const data = await this.request<{ data?: PostSearchItem[] }>("/linkedin/search/posts", {
         method: "POST",
-        query: { limit: String(MAX_POSTS_PER_KEYWORD) },
+        query: { limit: String(Math.min(MAX_POSTS_PER_KEYWORD, searchSettings(workspace.search).maxResultsPerKeyword)) },
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ keywords: keyword, sort_by: "DATE", date_posted: "PAST_WEEK" }),
       });
