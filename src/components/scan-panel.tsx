@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useCallback, useEffect, useState } from "react";
 import { addPost, scanNow, type ScanState } from "@/lib/actions/scan";
+import { CollectingLeads, type CollectPhase } from "./collecting-leads";
 import { Button, Card, Notice, inputClass } from "./ui";
 
 function Result({ state }: { state: ScanState }) {
@@ -15,8 +16,24 @@ export function ScanPanel({ linkedinConnected, lastScan }: { linkedinConnected: 
   const [scanState, scanAction, scanning] = useActionState<ScanState>(scanNow, {});
   const [postState, postAction, adding] = useActionState<ScanState, FormData>(addPost, {});
 
+  // The "Samlar leads" overlay follows the search: shown while it runs, then a
+  // short celebration when it finished well. Errors close it and show below.
+  const [phase, setPhase] = useState<CollectPhase | null>(null);
+  const [wasScanning, setWasScanning] = useState(false);
+  if (scanning !== wasScanning) {
+    setWasScanning(scanning);
+    setPhase(scanning ? "loading" : scanState.error ? null : "done");
+  }
+  const close = useCallback(() => setPhase(null), []);
+  useEffect(() => {
+    if (phase !== "done") return;
+    const timer = setTimeout(close, 6000);
+    return () => clearTimeout(timer);
+  }, [phase, close]);
+
   return (
     <Card className="mb-6 space-y-4">
+      {phase && <CollectingLeads phase={phase} message={scanState.message} onClose={close} />}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold">Hitta nya leads</h2>
